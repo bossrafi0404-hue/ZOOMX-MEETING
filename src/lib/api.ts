@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+
 let memoryToken: string | null = null;
 
 export function setMemoryToken(token: string | null): void {
@@ -8,7 +10,54 @@ export function getMemoryToken(): string | null {
   return memoryToken;
 }
 
+export function getApiBaseUrl(): string {
+  const raw = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw);
+    const isHttps = parsed.protocol === 'https:';
+    const isLocalDev =
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' ||
+        parsed.hostname === '127.0.0.1' ||
+        parsed.hostname === '10.0.2.2');
+    if (!isHttps && !isLocalDev) {
+      return '';
+    }
+    return parsed.origin;
+  } catch {
+    return '';
+  }
+}
+
+export function resolveApiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = getApiBaseUrl();
+  if (!base) return path;
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${base}${normalizedPath}`;
+}
+
+export function resolveWsUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const base = getApiBaseUrl();
+  if (base) {
+    const parsed = new URL(base);
+    const wsProtocol = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${wsProtocol}//${parsed.host}${normalizedPath}`;
+  }
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${protocol}//${window.location.host}${normalizedPath}`;
+}
+
 export async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const resolvedUrl = resolveApiUrl(url);
+  if (Capacitor.isNativePlatform() && !getApiBaseUrl() && url.startsWith('/api/')) {
+    throw new Error(
+      'Remote backend URL not configured. Build the Android app with VITE_API_BASE_URL set to your HTTPS server URL.'
+    );
+  }
+
   const headers = new Headers(options.headers);
   headers.set('X-Requested-With', 'ZOOMX');
   if (options.body && !headers.has('Content-Type')) {
@@ -18,7 +67,7 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
     headers.set('Authorization', `Bearer ${memoryToken}`);
   }
 
-  const res = await fetch(url, {
+  const res = await fetch(resolvedUrl, {
     ...options,
     headers,
     credentials: 'include',
@@ -124,7 +173,8 @@ export async function resizeAvatarToDataUrl(file: File): Promise<string> {
 }
 
 export function buildMeetingShareUrl(meetingId: string): string {
-  return `${window.location.origin}/?join=${formatMeetingId(meetingId)}`;
+  const origin = getApiBaseUrl() || window.location.origin;
+  return `${origin}/?join=${formatMeetingId(meetingId)}`;
 }
 
 export function buildMeetingInvitationText(params: {

@@ -55,10 +55,63 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
 
-// Security headers suitable for iframe preview + Jitsi external iframe
-app.use((_req, res, next) => {
+const ALLOWED_ORIGINS = new Set<string>([
+  'https://localhost',
+  'capacitor://localhost',
+  'http://localhost',
+  'http://localhost:3000',
+  'http://10.0.2.2:3000',
+]);
+
+if (process.env.APP_URL) {
+  try {
+    ALLOWED_ORIGINS.add(new URL(process.env.APP_URL).origin);
+  } catch {
+    // ignore malformed APP_URL
+  }
+}
+
+if (process.env.ALLOWED_ORIGINS) {
+  for (const origin of process.env.ALLOWED_ORIGINS.split(',')) {
+    const trimmed = origin.trim();
+    if (trimmed) ALLOWED_ORIGINS.add(trimmed);
+  }
+}
+
+// Security + explicit allowlist CORS headers for web preview & Capacitor Android client
+app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+  const requestOrigin = req.headers.origin;
+  const forwardedHost = req.headers['x-forwarded-host'] || req.headers.host;
+  const isSameHostOrigin =
+    Boolean(requestOrigin) &&
+    Boolean(forwardedHost) &&
+    (() => {
+      try {
+        return new URL(requestOrigin!).host === String(forwardedHost);
+      } catch {
+        return false;
+      }
+    })();
+
+  if (requestOrigin && (ALLOWED_ORIGINS.has(requestOrigin) || isSameHostOrigin)) {
+    res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      'Content-Type, Authorization, X-Requested-With'
+    );
+  }
+
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
   next();
 });
 

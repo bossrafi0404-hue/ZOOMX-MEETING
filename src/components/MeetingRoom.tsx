@@ -44,6 +44,7 @@ import {
   formatClockTime,
   formatElapsedTimer,
   formatMeetingId,
+  resolveWsUrl,
   shareMeetingWithDevice,
 } from '../lib/api';
 import {
@@ -285,10 +286,7 @@ export function MeetingRoom({ session, onExit }: MeetingRoomProps) {
     let pingInterval: number | null = null;
 
     const connect = () => {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${protocol}//${window.location.host}/ws/meeting?ticket=${encodeURIComponent(
-        session.ticket
-      )}`;
+      const wsUrl = resolveWsUrl(`/ws/meeting?ticket=${encodeURIComponent(session.ticket)}`);
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 

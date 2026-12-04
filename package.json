@@ -9,9 +9,17 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "android:configure": "node scripts/configure-android.mjs",
+    "cap:sync": "npm run build && npx cap sync android"
   },
   "dependencies": {
+    "@capacitor/android": "8",
+    "@capacitor/app": "8",
+    "@capacitor/cli": "8",
+    "@capacitor/core": "8",
+    "@capacitor/splash-screen": "8",
+    "@capacitor/status-bar": "8",
     "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/ws": "^8.18.2",

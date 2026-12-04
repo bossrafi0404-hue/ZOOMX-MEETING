@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Lock, Mail, User as UserIcon, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { resolveApiUrl } from '../lib/api';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -52,7 +53,7 @@ export function AuthModal({
       );
       return;
     }
-    window.location.assign('/api/auth/google');
+    window.location.assign(resolveApiUrl('/api/auth/google'));
   };
 
   return (

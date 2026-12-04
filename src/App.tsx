@@ -10,6 +10,7 @@ import { MeetingRoom } from './components/MeetingRoom';
 import { PreJoinLobby } from './components/PreJoinLobby';
 import { AuthProvider } from './context/AuthContext';
 import { apiFetch, normalizeMeetingId } from './lib/api';
+import { initCapacitorPlugins } from './lib/capacitor';
 import type { ActiveSessionState, Meeting } from './types/zoomx';
 
 function ZoomxAppContent() {
@@ -19,9 +20,7 @@ function ZoomxAppContent() {
   const [activeSession, setActiveSession] = useState<ActiveSessionState | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const joinCode = params.get('join');
-    if (joinCode) {
+    const lookupJoin = (joinCode: string) => {
       const normalized = normalizeMeetingId(joinCode);
       if (normalized.length >= 6) {
         apiFetch<{ meeting: Meeting }>(`/api/meetings/${normalized}`)
@@ -32,6 +31,14 @@ function ZoomxAppContent() {
             // Leave on home dashboard where user sees the populated join bar
           });
       }
+    };
+
+    void initCapacitorPlugins({ onDeepLinkJoin: lookupJoin });
+
+    const params = new URLSearchParams(window.location.search);
+    const joinCode = params.get('join');
+    if (joinCode) {
+      lookupJoin(joinCode);
     }
   }, []);
 

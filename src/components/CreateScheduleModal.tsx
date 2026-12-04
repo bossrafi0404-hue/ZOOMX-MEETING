@@ -81,7 +81,7 @@ export function CreateScheduleModal({
   const handleCopyInvite = async () => {
     if (!createdMeeting) return;
     const formatted = formatMeetingId(createdMeeting.id);
-    const link = `${window.location.origin}/?join=${formatted}`;
+    const link = buildMeetingShareUrl(createdMeeting.id);
     const text = `Join ZOOMX MEETING: ${createdMeeting.title}\nMeeting ID: ${formatted}${
       usePassword && password ? `\nPasscode: ${password}` : ''
     }\nLink: ${link}`;
