@@ -1,0 +1,11 @@
+{
+  "name": "ZOOMX MEETING",
+  "description": "Enterprise video conferencing platform with Jitsi Meet real-time video, host & co-host moderation, waiting rooms, live chat, scheduling, and meeting history.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
